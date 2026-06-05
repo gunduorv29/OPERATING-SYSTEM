@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CIT211 Operating Systems Wizard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:             #0d1f2c;
+      --surface:        #ffffff;
+      --primary:        #1a3548;
+      --accent:         #e8a020;
+      --border:         #d0dde6;
+      --text:           #0a1e2a;
+      --muted:          #5a7a8a;
+      --correct-bg:     #d4edda;
+      --correct-border: #1a6638;
+      --correct-text:   #0d3d1e;
+      --wrong-bg:       #fde8e8;
+      --wrong-border:   #b91c1c;
+      --wrong-text:     #6b1010;
+      --info-bg:        #fef9ec;
+      --info-border:    #d48a10;
+      --info-text:      #5a3a08;
+      --timer-safe:     #0f2838;
+      --timer-warn:     #7a1e10;
+    }
+
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 24px 16px 40px;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+
+    .shell { max-width: 860px; margin: 0 auto; }
+
+    .app-header {
+      background: #f0f6ff;
+      border-radius: 20px 20px 8px 8px;
+      padding: 18px 28px;
+      text-align: center;
+      border-bottom: 4px solid var(--accent);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .app-header h1 { font-size: 1.65rem; font-weight: 700; color: var(--primary); }
+    .app-header p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; font-style: italic; }
+
+    .stats-bar {
+      background: var(--primary);
+      color: #f0e8d0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 22px;
+      border-radius: 50px;
+      margin: 18px 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: 'Courier New', monospace;
+    }
+    #timer-display {
+      background: var(--timer-safe);
+      padding: 4px 14px;
+      border-radius: 30px;
+      font-size: 1.2rem;
+      letter-spacing: 3px;
+      transition: background 0.3s;
+    }
+    #timer-display.warn {
+      background: var(--timer-warn);
+      animation: blink 0.7s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .card {
+      background: var(--surface);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px -8px rgba(0,0,0,0.5);
+    }
+    .card-head {
+      background: #eef4ff;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--primary);
+      border-bottom: 1px solid #d0e0f0;
+    }
+    .q-text {
+      padding: 28px 28px 12px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .options {
+      padding: 8px 28px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .opt {
+      background: #f3f7fb;
+      border: 2px solid var(--border);
+      border-radius: 50px;
+      padding: 11px 18px;
+      font-size: 0.97rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .opt:hover:not(:disabled):not(.opt-selected) { background: #e5f0f7; border-color: #2a7d9f; }
+    .opt-selected  { border-color: var(--accent); background: #fef4e0; }
+    .opt-correct   { background: var(--correct-bg); border-color: var(--correct-border); color: var(--correct-text); }
+    .opt-wrong     { background: var(--wrong-bg); border-color: var(--wrong-border); color: var(--wrong-text); text-decoration: line-through; }
+    .opt-reveal    { background: var(--correct-bg); border-color: var(--correct-border); color: var(--correct-text); font-weight: 700; }
+
+    .fbq-input {
+      width: 100%;
+      padding: 13px 20px;
+      font-size: 1rem;
+      border: 2px solid var(--border);
+      border-radius: 50px;
+      font-family: inherit;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.12s;
+    }
+    .fbq-input:focus { border-color: var(--accent); }
+    .fbq-input:disabled { background: #f3f7fb; color: var(--muted); }
+
+    .feedback {
+      margin: 8px 28px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border-left: 6px solid var(--muted);
+      background: #f0f4f8;
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .feedback.correct { background: var(--correct-bg); border-color: var(--correct-border); color: var(--correct-text); }
+    .feedback.wrong   { background: var(--wrong-bg);   border-color: var(--wrong-border);   color: var(--wrong-text); }
+    .feedback strong  { display: block; font-size: 1rem; margin-bottom: 4px; }
+
+    .info-toggle {
+      background: none;
+      border: 1.5px solid #aac4d0;
+      border-radius: 30px;
+      padding: 6px 18px;
+      margin: 6px 28px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--primary);
+      font-family: inherit;
+      transition: background 0.1s, border-color 0.1s;
+    }
+    .info-toggle:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .info-box {
+      display: none;
+      background: var(--info-bg);
+      margin: 0 28px 16px;
+      padding: 12px 16px;
+      border-left: 5px solid var(--info-border);
+      border-radius: 10px;
+      font-size: 0.88rem;
+      color: var(--info-text);
+      line-height: 1.55;
+    }
+    .info-box.visible { display: block; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 28px 24px;
+      gap: 12px;
+    }
+    .nav-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 26px;
+      border-radius: 40px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.1s;
+    }
+    .nav-btn:hover:not(:disabled) { background: #2a5a7a; }
+    .nav-btn:disabled { background: #9ab8c0; cursor: not-allowed; }
+    .nav-btn.primary { background: var(--accent); color: var(--primary); }
+    .nav-btn.primary:hover:not(:disabled) { background: #d48a10; }
+
+    .end-screen { text-align: center; padding: 40px 28px; }
+    .end-screen h2 { font-size: 1.9rem; color: var(--primary); margin-bottom: 12px; }
+    .end-screen .score-big {
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: 'Courier New', monospace;
+      margin: 16px 0;
+    }
+    .end-screen p { color: var(--muted); font-size: 0.95rem; margin-bottom: 8px; }
+
+    footer {
+      text-align: center;
+      color: #4a7a8a;
+      margin-top: 18px;
+      font-size: 0.72rem;
+      font-style: italic;
+    }
+
+    @media (max-width: 540px) {
+      .q-text { font-size: 1.1rem; padding: 18px 18px 8px; }
+      .options, .feedback, .info-toggle, .info-box, .nav { padding-left: 14px; padding-right: 14px; }
+      .info-toggle { margin-left: 14px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="app-header">
+    <h1>CIT211 Operating Systems Wizard</h1>
+    <p>40 seconds per question &mdash; case-insensitive &mdash; exact course keywords &mdash; mock exam verified</p>
+  </div>
+
+  <div class="stats-bar">
+    <span>Question <span id="q-num">1</span> / <span id="q-total">-</span></span>
+    <span>Score: <span id="score-val">0</span></span>
+    <span>Mastery: <span id="mastery-val">0</span>%</span>
+    <span id="timer-display">00:40</span>
+  </div>
+
+  <div class="card" id="card"></div>
+
+  <footer>NOUN CIT211 &mdash; verified against mock exam result, Winsmart summary, and past question papers</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ─────────────────────────────────────────────
+  // QUESTION BANK
+  // Sources: mock exam result (primary), Winsmart summary, CIT211 past MCQ papers
+  // ─────────────────────────────────────────────
+  const BANK = [];
+
+  function fbq(text, answer, note) {
+    BANK.push({ kind: "FBQ", text, answer: answer.trim(), note: note || ('Keyword: "' + answer.trim() + '"') });
+  }
+  function mcq(text, opts, answer, note) {
+    BANK.push({ kind: "MCQ", text, opts, answer: answer.trim(), note: note || ("Correct: " + answer.trim()) });
+  }
+
+  // ── FBQs ─────────────────────────────────────
+  // From mock exam subjective questions (verified correct answers)
+  fbq("In segmentation with paging, each segment has its own ________.",
+    "page table",
+    "Each segment has its own page table; the segment table entries point to page tables.");
+
+  fbq("A ________ is a piece of code that accesses a shared resource that must not be concurrently accessed by more than one thread of execution.",
+    "critical section",
+    "Critical section — the three requirements are mutual exclusion, progress, and bounded waiting.");
+
+  fbq("The ________ saw the evolution from hands-on operation to closed-shop operation to the development of mono-programmed operating systems.",
+    "first generation",
+    "First generation (1951–1956) — marked the beginning of commercial computing.");
+
+  fbq("In ________ scheduling, no process is allocated the CPU for more than 1 time quantum in a row.",
+    "Round-Robin",
+    "Round-Robin is preemptive; a time quantum is generally 10–100 ms.");
+
+  fbq("________ is a technique to allow a process to be larger than the amount of memory allocated to it.",
+    "Overlays",
+    "Overlays are programmer-managed; only the needed portion stays in memory at any time.");
+
+  fbq("________ allows an entire process to be swapped temporarily out of memory to a backing store, and then brought back into memory for continued execution.",
+    "Swapping",
+    "Swapping is managed by the OS; it requires a backing store (fast disk).");
+
+  fbq("A ________ deadlock can occur in a distributed system when distributed transactions or concurrency control is being used.",
+    "distributed",
+    "Distributed deadlocks — phantom deadlocks are false positives in such systems.");
+
+  fbq("A ________ is a special case of resource starvation where specific processes are not progressing.",
+    "livelock",
+    "Livelock: processes keep changing state in response to each other without making progress.");
+
+  fbq("A ________ is a program in execution.",
+    "process",
+    "A process is an active entity; a program is a passive collection of instructions.");
+
+  fbq("The major problem with using semaphores is that all actions are grouped together in ________ function calls with no structure.",
+    "two",
+    "wait() and signal() — two function calls; monitors provide a structured alternative.");
+
+  fbq("________ is the process of restoring a system to a previous safe state when deadlock occurs.",
+    "Rollback",
+    "Rollback — one deadlock recovery technique; the other is process termination.");
+
+  fbq("Most of the thread libraries today implement the ________ model.",
+    "many-to-many",
+    "Many-to-many model multiplexes many user threads to a smaller or equal number of kernel threads (e.g., Solaris 2, HP-UX).");
+
+  fbq("________ occurs when multiple processes execute simultaneously on different processors.",
+    "Parallel processing",
+    "Parallel processing uses multiple CPUs; concurrent processing shares a single CPU.");
+
+  fbq("________ consists of a cycle of CPU execution and I/O wait.",
+    "Process execution",
+    "Process execution alternates CPU bursts and I/O bursts; begins with a CPU burst.");
+
+  fbq("The ________ algorithm replaces the page that has been in memory the longest.",
+    "FIFO",
+    "FIFO page replacement is simple but suffers from Belady's anomaly.");
+
+  fbq("________ makes all scheduling decisions, I/O processing, and other system activities handled by one single processor.",
+    "Master-slave structuring",
+    "Master-slave structuring: one master CPU handles OS decisions; slaves run user code.");
+
+  fbq("Segmentation may cause ________ fragmentation.",
+    "external",
+    "Segmentation uses variable-size segments — gaps between segments cause external fragmentation.");
+
+  fbq("________ is similar to a deadlock, except that the states of the processes involved constantly change with regard to one another, none progressing.",
+    "Livelock",
+    "Livelock is a special case of resource starvation.");
+
+  fbq("The earliest operating systems were developed for mainframe computer architectures in the 1960s and they were mostly ________ operating systems.",
+    "batch processing",
+    "Batch processing — jobs collected into batches; no user interaction during execution.");
+
+  fbq("The major problem with priority scheduling is ________.",
+    "indefinite blocking",
+    "Indefinite blocking (starvation) — low-priority processes may never execute. Solution: aging.");
+
+  fbq("A page fault occurs when a program accesses a page that is ________.",
+    "not in memory",
+    "Page fault triggers the OS to load the required page from secondary storage.");
+
+  fbq("Each entry in a segment table has a ________ and a segment limit.",
+    "segment base",
+    "Segment base is the starting physical address; segment limit is the length of the segment.");
+
+  fbq("________ ensures that at least one of the necessary conditions for deadlock cannot hold.",
+    "Deadlock prevention",
+    "Deadlock prevention uses protocols to negate mutual exclusion, hold-and-wait, no-preemption, or circular wait.");
+
+  fbq("The ________ model maps many user-level threads to one kernel thread.",
+    "many-to-one",
+    "Many-to-one: e.g., Green threads. Entire process blocks if one thread makes a blocking system call.");
+
+  fbq("In the Wound-Wait scheme, if a younger process is holding a resource that an older process wants, the younger process ________.",
+    "is wounded (preempted)",
+    "Wound-Wait: older process wounds (preempts) the younger. In Wait-Die, the younger dies.");
+
+  fbq("A ________ is a hardware device that converts logical addresses into physical addresses.",
+    "memory-management unit",
+    "MMU — also called the relocation register in the simplest case.");
+
+  fbq("A ________ semaphore can have an arbitrary domain of nonnegative values.",
+    "counting",
+    "Counting semaphore tracks the count of available resources; binary semaphore is 0 or 1 (mutex).");
+
+  fbq("Time-sharing operating systems allow multiple users to share the same computer by rapidly switching the ________ among them.",
+    "CPU",
+    "Time-sharing gives each user the illusion of a dedicated CPU.");
+
+  fbq("The ________ operation decrements the semaphore value, potentially blocking the process if the value becomes negative.",
+    "wait",
+    "wait() = P() = decrement; signal() = V() = increment.");
+
+  fbq("A ________ state occurs when two or more processes are waiting indefinitely for an event that can be caused only by one of the waiting processes.",
+    "deadlock",
+    "Deadlock requires all four conditions: mutual exclusion, hold-and-wait, no preemption, circular wait.");
+
+  fbq("In a ________ operating system, users are aware of the existence of multiple computers, and can log in to remote machines and copy files from one machine to another.",
+    "network",
+    "Network OS — users explicitly manage remote machines. Distributed OS hides the multiple machines.");
+
+  fbq("In a multithreaded environment, each thread may be scheduled using ________ scheduling.",
+    "priority",
+    "Priority scheduling can be applied to threads within a multithreaded process.");
+
+  fbq("The primary purpose of ________ is to ensure mutual exclusion and prevent race conditions.",
+    "process synchronization",
+    "Process synchronization coordinates concurrent access to shared resources.");
+
+  fbq("One of the solutions to the critical section problem is to use ________.",
+    "semaphores",
+    "Semaphores (wait/signal), mutex locks, and monitors all solve the critical section problem.");
+
+  fbq("A real-time operating system typically has very little ________ capability, and no end-user utilities, since the system will be a sealed box when delivered for use.",
+    "user-interface",
+    "RTOS is a sealed box; its key requirement is meeting strict timing deadlines.");
+
+  fbq("A ________ is used to speed up page table lookups by storing recently used page table entries.",
+    "translation lookaside buffer",
+    "TLB — a hardware cache (associative memory) that stores recent page-to-frame mappings.");
+
+  fbq("The ________ solves the problem of an intermediate-term scheduler.",
+    "swapping technique",
+    "Swapping allows the medium-term scheduler to remove processes from memory temporarily.");
+
+  fbq("A solution to the indefinite blocking problem in priority scheduling is ________.",
+    "aging",
+    "Aging gradually increases the priority of a waiting process over time.");
+
+  fbq("If the value in the relocation register is 14000, then an attempt by the user to address location 0 is dynamically relocated to location ________.",
+    "14000",
+    "Physical address = logical address + relocation register. 0 + 14000 = 14000.");
+
+  fbq("The main disadvantage of the Banker's algorithm is that it requires ________.",
+    "a priori knowledge",
+    "Banker's algorithm requires each process to declare maximum resource needs in advance.");
+
+  fbq("A common division in multilevel queue scheduling is made between ________ processes and background processes.",
+    "interactive",
+    "Multilevel queue: foreground (interactive) and background (batch) queues with different algorithms.");
+
+  fbq("In ________ scheduling, a time quantum is generally from 10 to 100 milliseconds.",
+    "Round-Robin",
+    "Round-Robin assigns each process a time quantum; if not finished, it is preempted.");
+
+  fbq("A system is in a ________ state if there exists no sequence of resource requests that would lead to a deadlock.",
+    "safe",
+    "Safe state: a safe sequence exists. If no safe sequence exists, the system is in an unsafe state.");
+
+  fbq("The most significant innovations in the second generation addressed the problem of excessive central processor delay due to waiting for ________.",
+    "input/output operations",
+    "Data channels and interrupts were introduced in the second generation to overlap I/O with CPU work.");
+
+  fbq("The ________ scheduling algorithm partitions the ready queue into separate queues for different process types.",
+    "Multilevel queue",
+    "Multilevel queue scheduling — each queue has its own scheduling algorithm.");
+
+  fbq("When recovering from deadlock through process termination, the process that terminates should be the one that incurs the ________ cost.",
+    "minimum",
+    "Minimum-cost victim selection considers priority, time used, resources held, and remaining time.");
+
+  fbq("A critical section must satisfy ________ main conditions: mutual exclusion, progress, and bounded waiting.",
+    "three",
+    "Three conditions: (1) mutual exclusion, (2) progress, (3) bounded waiting.");
+
+  fbq("In ________, you create an initial safe state, and never allocate if that would lead to an unsafe state.",
+    "deadlock avoidance",
+    "Deadlock avoidance (e.g., Banker's algorithm) ensures the system stays in a safe state.");
+
+  fbq("________ operating systems are designed to service applications where response time is of the essence in order to prevent error, misrepresentation or even disaster.",
+    "Real-time",
+    "Real-time OS examples: airline reservations, machine-tool control, nuclear-power monitoring.");
+
+  fbq("The ________ algorithm replaces the page that will not be used for the longest period of time.",
+    "optimal",
+    "Optimal (Belady's optimal) is theoretical — it requires future knowledge; used as a benchmark.");
+
+  // Additional FBQs from Winsmart summary
+  fbq("The portion of the OS that is always in main memory is called the ________ or nucleus.",
+    "kernel",
+    "The kernel contains the most frequently used OS functions.");
+
+  fbq("The services provided by the OS can be categorised into ________.",
+    "two",
+    "Two categories: (1) user convenience services and (2) system efficiency services.");
+
+  fbq("The term ________ is used to refer to the period when there was no OS.",
+    "zeroth generation",
+    "Zeroth generation — before commercial computing; users did everything manually.");
+
+  fbq("FORTRAN stands for ________.",
+    "Formula Translator",
+    "FORTRAN (Formula Translator) was developed by John W. Backus in 1956.");
+
+  fbq("The ________ generation officially began in April 1964 with IBM's announcement of its System/360 family.",
+    "third",
+    "Third generation used integrated circuits; officially started April 1964.");
+
+  fbq("LSI means ________.",
+    "Large Scale Integration",
+    "LSI (Large Scale Integration) preceded VLSI in the evolution of chip technology.");
+
+  fbq("VLSI means ________.",
+    "Very Large Scale Integration",
+    "VLSI characterises the fourth generation of computer hardware.");
+
+  fbq("PCB means ________.",
+    "Process Control Block",
+    "PCB holds process state, program counter, CPU registers, scheduling info, memory info, I/O status, accounting info.");
+
+  fbq("FIFO means ________.",
+    "first-in, first-out",
+    "FIFO is used in page replacement and as one ready-queue implementation.");
+
+  fbq("MLFQ means ________.",
+    "Multilevel Feedback Queue",
+    "MLFQ is the most general CPU-scheduling scheme; it allows processes to move between queues.");
+
+  fbq("TLB means ________.",
+    "Translation Lookaside Buffer",
+    "TLB is a small, fast hardware cache that speeds up virtual-to-physical address translation.");
+
+  fbq("A ________ is a flaw in a system or process whereby the output is unexpectedly and critically dependent on the sequence or timing of other events.",
+    "race condition",
+    "Race condition — occurs when multiple processes access shared data concurrently without synchronization.");
+
+  fbq("CAS means ________.",
+    "Compare And Swap",
+    "CAS is an atomic hardware instruction used to implement lock-free synchronization.");
+
+  fbq("A deadlock is also called a ________.",
+    "deadly embrace",
+    "Deadly embrace — another name for deadlock, where processes wait for each other indefinitely.");
+
+  fbq("TOCTTOU stands for ________.",
+    "time-of-check-to-time-of-use",
+    "TOCTTOU is a type of race condition in file systems.");
+
+  fbq("DOS means ________.",
+    "Disk Operating System",
+    "DOS manages secondary storage and the file system; MS-DOS was the dominant PC-DOS implementation.");
+
+  // ── MCQs ─────────────────────────────────────
+  // From mock exam objective questions and past papers
+  mcq("One solution to external fragmentation is to permit the ________ address space of a process to be noncontiguous.",
+    ["logical", "virtual", "physical", "symbolic"],
+    "logical",
+    "Logical (virtual) address space — paging maps it to noncontiguous physical frames.");
+
+  mcq("The ________ scheduler selects from among the processes in the ready queue and allocates the CPU to one of them.",
+    ["short-term", "long-term", "medium-term", "disk"],
+    "short-term",
+    "Short-term (CPU) scheduler runs very frequently — milliseconds between decisions.");
+
+  mcq("________ refers to the total memory space existing but not being contiguous.",
+    ["Internal fragmentation", "External fragmentation", "Compaction", "Paging"],
+    "External fragmentation",
+    "External fragmentation: enough total free memory exists but it is scattered in small holes.");
+
+  mcq("Context switching involves saving the state of the ________ process and loading the saved state of the ________ process.",
+    ["old, new", "new, old", "running, ready", "ready, running"],
+    "old, new",
+    "Context switch overhead is pure overhead — the system does no useful work during it.");
+
+  mcq("The ________ avoidance algorithm needs to know the maximum number of each resource class that may be requested by each process.",
+    ["deadlock", "race condition", "starvation", "livelock"],
+    "deadlock",
+    "Deadlock avoidance algorithm — specifically the Banker's algorithm.");
+
+  mcq("________ helps developers create programs where commonly used code is put in a single location rather than being copied into each program that uses it.",
+    ["Dynamic linking", "Dynamic loading", "Static linking", "Overlays"],
+    "Dynamic linking",
+    "Dynamic linking uses stubs; the stub locates the library routine at runtime.");
+
+  mcq("In the context of operating systems, a ________ is a flow of control within a process.",
+    ["thread", "subprocess", "module", "segment"],
+    "thread",
+    "A thread is a lightweight process sharing code, data, and OS resources with other threads.");
+
+  mcq("In a resource-allocation graph, a directed edge from a process to a resource signifies that the process has ________ an instance of the resource.",
+    ["requested", "allocated", "released", "consumed"],
+    "requested",
+    "Request edge: Pi → Rj. Assignment edge: Rj → Pi.");
+
+  mcq("A ________ design switches tasks on a clock interrupt, and on events, called round-robin.",
+    ["time-sharing", "event-driven", "real-time", "batch"],
+    "time-sharing",
+    "Time-sharing switches on clock interrupts and events to give each user a responsive system.");
+
+  mcq("A ________ is a lightweight process with its own program counter, register set, and stack.",
+    ["thread", "process", "module", "fiber"],
+    "thread",
+    "A thread (LWP) shares the code, data, and OS resources of its parent process.");
+
+  mcq("In a segmentation memory management system, a logical address consists of a ________ and an offset.",
+    ["segment number", "page number", "frame number", "block number"],
+    "segment number",
+    "Logical address = (segment number, offset). The segment table maps segment numbers to base addresses.");
+
+  mcq("The ________ allocation scheme allocates the largest free partition.",
+    ["first-fit", "best-fit", "worst-fit", "next-fit"],
+    "worst-fit",
+    "Worst-fit leaves the largest leftover hole, which may be useful for future allocations.");
+
+  mcq("The concept of ________ allows a process to have multiple threads of control.",
+    ["multithreading", "multiprogramming", "multiprocessing", "multitasking"],
+    "multithreading",
+    "Benefits of multithreading: responsiveness, resource sharing, economy, multiprocessor utilization.");
+
+  mcq("The ________ condition means that a process must be holding at least one resource and waiting to acquire additional resources currently held by other processes.",
+    ["hold-and-wait", "no-preemption", "mutual exclusion", "circular wait"],
+    "hold-and-wait",
+    "Hold-and-wait is one of the four necessary conditions for deadlock.");
+
+  mcq("________ decisions may take place when a process switches from the running state to the waiting state.",
+    ["CPU scheduling", "Memory allocation", "I/O management", "File system"],
+    "CPU scheduling",
+    "CPU scheduling also occurs on: running → ready, waiting → ready, and process termination.");
+
+  mcq("If a resource-allocation graph does not have a cycle, then the system is ________ in a deadlock state.",
+    ["not possibly", "definitely", "possibly", "always"],
+    "not possibly",
+    "No cycle → no deadlock. A cycle is necessary but not sufficient if resources have multiple instances.");
+
+  mcq("In a resource-allocation graph, a directed edge from a resource to a process signifies that an instance of the resource has been ________ to the process.",
+    ["allocated to", "requested by", "released from", "considered for"],
+    "allocated to",
+    "Assignment edge: Rj → Pi means one instance of Rj is allocated to Pi.");
+
+  mcq("In ________ allocation algorithm, you allocate the first hole that is big enough.",
+    ["first-fit", "best-fit", "worst-fit", "next-fit"],
+    "first-fit",
+    "First-fit is the fastest and generally best-performing algorithm.");
+
+  mcq("The principle of separation of mechanism and policy is the substantial difference between the philosophy of ________ kernels.",
+    ["micro and monolithic", "exo and nano", "hybrid and monolithic", "micro and nano"],
+    "micro and monolithic",
+    "Microkernels separate mechanism from policy; monolithic kernels bundle both together.");
+
+  mcq("________ requires a backing store where memory images are stored before being brought into main memory.",
+    ["Swapping", "Segmentation", "Paging", "Compaction"],
+    "Swapping",
+    "Swapping uses a backing store (fast disk); the entire process is moved out and back in.");
+
+  mcq("An algorithm is ________ if every operation has a bound on the number of steps it will take before completing.",
+    ["wait-free", "lock-free", "obstruction-free", "starvation-free"],
+    "wait-free",
+    "Wait-freedom is the strongest non-blocking guarantee — combines throughput with starvation freedom.");
+
+  mcq("A ________ has a program counter specifying the next instruction to execute and a set of associated resources.",
+    ["process", "thread", "module", "segment"],
+    "process",
+    "A process is an active entity with a program counter, stack, data section, and resources.");
+
+  mcq("In a ________ multiprogramming environment, each task has three states: Running, Ready, and Blocked.",
+    ["typical", "nonpreemptive", "preemptive", "real-time"],
+    "typical",
+    "Typical RTOS environment — most tasks are Blocked most of the time.");
+
+  mcq("In ________ allocation algorithm, you allocate the smallest hole that is big enough.",
+    ["first-fit", "best-fit", "worst-fit", "next-fit"],
+    "best-fit",
+    "Best-fit leaves the smallest leftover hole; requires searching the entire list.");
+
+  mcq("________ is similar to deadlocks, except that the states of the processes involved constantly change with regard to one another, none progressing.",
+    ["Livelock", "Race condition", "Starvation", "Deadlock"],
+    "Livelock",
+    "Livelock — e.g., two people in a corridor each stepping aside the same way repeatedly.");
+
+  mcq("Address generated by the CPU is commonly referred to as ________ address.",
+    ["logical", "physical", "virtual", "symbolic"],
+    "logical",
+    "Logical (virtual) address — translated to physical address by the MMU at runtime.");
+
+  mcq("A deadlock situation can arise if and only if four conditions hold simultaneously: mutual exclusion, hold and wait, no preemption, and ________.",
+    ["circular wait", "process termination", "resource exhaustion", "starvation"],
+    "circular wait",
+    "Circular wait: Pi waits for Ri held by Pj, Pj waits for Rj held by Pi, etc.");
+
+  mcq("Compaction is only possible if relocation is ________ and is done at run time.",
+    ["dynamic", "static", "compile-time", "load-time"],
+    "dynamic",
+    "Dynamic relocation (via MMU) allows the OS to move processes in memory at runtime.");
+
+  mcq("________ multithreading allows the operating system to determine when to switch between threads.",
+    ["Preemptive", "Sequential", "Cooperative", "Asynchronous"],
+    "Preemptive",
+    "Preemptive multithreading: OS switches on timer interrupt. Cooperative: threads yield voluntarily.");
+
+  mcq("The ________ data structure used by many algorithms requires a time complexity of O(n^2) operations, where n is the number of processes in the system.",
+    ["resource-allocation graph", "linked list", "binary tree", "hash table"],
+    "resource-allocation graph",
+    "Resource-allocation graph — used in deadlock detection and avoidance algorithms.");
+
+  mcq("A ________ state is one where a process has been completed, removed from the system, or placed in a waiting queue.",
+    ["terminated", "ready", "running", "waiting"],
+    "terminated",
+    "Terminated state — the process has finished execution; its PCB may remain until parent calls wait().");
+
+  mcq("In a contiguous memory allocation scheme, a process resides in ________ memory locations.",
+    ["contiguous", "noncontiguous", "virtual", "scattered"],
+    "contiguous",
+    "Contiguous allocation: the entire process occupies a single contiguous block of memory.");
+
+  mcq("An address seen by the memory unit is commonly referred to as a ________ address.",
+    ["physical", "logical", "virtual", "symbolic"],
+    "physical",
+    "Physical address: what the memory hardware sees. Logical address: what the CPU generates.");
+
+  mcq("________ refers to keeping multiple copies of a dataset in coherence with one another, or to maintain data integrity.",
+    ["Data synchronization", "Process synchronization", "Thread synchronization", "Memory synchronization"],
+    "Data synchronization",
+    "Data synchronization maintains consistency across replicas.");
+
+  mcq("If a system has a deadlock, it must be in an ________ state.",
+    ["unsafe", "safe", "deadlock-free", "ready"],
+    "unsafe",
+    "A deadlock state is always unsafe; an unsafe state is not necessarily a deadlock state.");
+
+  mcq("A ________ is a data structure that holds information about the current state of a process.",
+    ["Process Control Block", "Page table", "Segment table", "Ready queue"],
+    "Process Control Block",
+    "PCB contains: process state, program counter, CPU registers, scheduling info, memory info, I/O status, accounting.");
+
+  mcq("When using paging, you may encounter ________ fragmentation.",
+    ["internal", "external", "both", "none"],
+    "internal",
+    "Paging produces internal fragmentation only — the last page may not be fully used.");
+
+  mcq("A ________ process has one thread of control.",
+    ["single-threaded", "multithreaded", "multiprogrammed", "distributed"],
+    "single-threaded",
+    "Single-threaded process has one PC; multithreaded process has multiple PCs (one per thread).");
+
+  mcq("________ is a scheduling policy that can lead to convoy effect whereby all other processes wait for one big process to get off the CPU.",
+    ["FCFS", "Priority", "Round-Robin", "SJF"],
+    "FCFS",
+    "Convoy effect — in FCFS, short processes wait behind one long CPU-bound process.");
+
+  mcq("________ is a memory-management scheme that permits the physical-address space of a process to be noncontiguous.",
+    ["Paging", "Swapping", "Segmentation", "Compaction"],
+    "Paging",
+    "Paging: logical memory divided into pages; physical memory divided into frames of the same size.");
+
+  mcq("A process consists of ________ and resources.",
+    ["threads", "code", "data", "all of these"],
+    "all of these",
+    "A process consists of threads, code, data, and resources (file handles, I/O devices, etc.).");
+
+  mcq("A memory address generated by the ________ is commonly referred to as a logical address.",
+    ["CPU", "memory unit", "MMU", "cache"],
+    "CPU",
+    "CPU generates logical (virtual) addresses; the MMU translates them to physical addresses.");
+
+  // From past MCQ papers (Documents 5 & 6)
+  mcq(".......... is the strongest non-blocking guarantee of progress.",
+    ["Lock-freedom", "Wait-freedom", "Run-freedom", "Obstruction-freedom"],
+    "Wait-freedom",
+    "Wait-freedom guarantees every thread completes in a bounded number of steps regardless of other threads.");
+
+  mcq("In general, a lock-free algorithm can run in _______ phases.",
+    ["two", "three", "four", "five"],
+    "four",
+    "Four phases: complete own operation, assist obstructing operation, abort obstructing operation, wait.");
+
+  mcq("Correct concurrent assistance is typically the most complex part of a _______ algorithm.",
+    ["Lock-free", "Wait-free", "Run-free", "Obstruction-free"],
+    "Lock-free",
+    "Lock-free algorithms require complex assistance logic to guarantee system-wide progress.");
+
+  mcq("The services provided by the Operating System can be categorised into ________.",
+    ["two", "three", "five", "six"],
+    "two",
+    "Two categories: (1) user convenience (program creation, execution, I/O access, etc.) and (2) system efficiency.");
+
+  mcq("The 'closed-shop' mode of operation was used during the _______ generation of the OS.",
+    ["first", "second", "third", "fourth"],
+    "first",
+    "First generation — operators selected and ran jobs in closed-shop mode.");
+
+  mcq("In the _______ approach, the kernel itself only provides basic functionality that allows the execution of servers, separate programs that assume former kernel functions.",
+    ["picokernel", "microkernel", "nanokernel", "exokernel"],
+    "microkernel",
+    "Microkernel approach: device drivers, GUI servers, etc. run as user-space servers (e.g., L4, K42).");
+
+  mcq("The processes that are residing in main memory and are ready and waiting to execute are kept on a list called the _______ queue.",
+    ["ready", "system", "job", "process"],
+    "ready",
+    "Ready queue is stored as a linked list of PCBs.");
+
+  mcq("A process goes from the 'Ready' state to _______ state.",
+    ["waiting", "running", "finished", "ready"],
+    "running",
+    "Ready → Running: the CPU scheduler dispatches the process.");
+
+  mcq("_______ section contains global variables.",
+    ["data", "storage", "code", "memory"],
+    "data",
+    "A process has a text (code) section, data section (global variables), heap, and stack.");
+
+  mcq("A _______ operating system is one that appears to its users as a traditional uniprocessor system, even though it is actually composed of multiple processors.",
+    ["network", "time-sharing", "distributed", "real-time"],
+    "distributed",
+    "Distributed OS hides the existence of multiple machines from users.");
+
+  mcq("In _______ operating system, the computer's response time is the turnaround time.",
+    ["real-time", "time-sharing", "online", "batch-processing"],
+    "batch-processing",
+    "Batch processing: no interactive response; turnaround time = time from submission to completion.");
+
+  mcq("________ is about the weakest natural non-blocking progress guarantee.",
+    ["Lock-freedom", "Wait-freedom", "Run-freedom", "Obstruction-freedom"],
+    "Obstruction-freedom",
+    "Obstruction-free: a single thread running in isolation will complete in bounded steps.");
+
+  mcq("When a process creates a new process, _______ possibilities exist in terms of execution.",
+    ["two", "three", "four", "six"],
+    "two",
+    "Two possibilities: (1) parent continues concurrently with child, or (2) parent waits for child to terminate.");
+
+  mcq("_______ scheduler is another name for CPU scheduler.",
+    ["short-term", "long-term", "medium-term", "instant"],
+    "short-term",
+    "Short-term scheduler selects from ready queue and allocates CPU; executes very frequently.");
+
+  mcq("Preventing the system from continually live-locking is the task of a _______.",
+    ["context switcher", "contention manager", "scheduler", "context manager"],
+    "contention manager",
+    "Contention manager (e.g., Polka) decides when to assist, abort, or wait on an obstruction.");
+
+  mcq("A _______ queue consists of all processes in the system.",
+    ["ready", "system", "job", "process"],
+    "job",
+    "Job queue contains all processes; ready queue contains only those in memory, ready to run.");
+
+  mcq("Which of the following is a type of synchronization?",
+    ["barrier", "lock", "thread join", "all of the above"],
+    "all of the above",
+    "All three are synchronization primitives used to coordinate thread/process execution.");
+
+  mcq("In which of the following situations can race condition occur?",
+    ["File system", "Networking", "Life-critical system", "All of the above"],
+    "All of the above",
+    "Race conditions can occur wherever shared resources are accessed concurrently.");
+
+  mcq("_______ scheduling produces the shortest waiting time.",
+    ["RR", "FCFS", "SJF", "Priority"],
+    "SJF",
+    "SJF is provably optimal for minimising average waiting time.");
+
+  mcq("_______ scheduling is the simplest scheduling algorithm.",
+    ["RR", "FCFS", "SJF", "Priority"],
+    "FCFS",
+    "FCFS is non-preemptive and simple; may cause the convoy effect.");
+
+  mcq("A thread comprises of the following except:",
+    ["thread ID", "program counter", "register set", "none of the above"],
+    "none of the above",
+    "A thread comprises: thread ID, program counter, register set, and stack. All listed items are correct.");
+
+  mcq("Fibers are supported _______ the kernel.",
+    ["below", "above", "beside", "any of the above"],
+    "above",
+    "User threads (fibers) are implemented in user space, above the kernel.");
+
+  mcq("_______ are supported directly by the operating system.",
+    ["Fibers", "User threads", "Kernel threads", "All of the above"],
+    "Kernel threads",
+    "Kernel threads are managed by the OS; Windows NT, Solaris 2, BeOS, and Linux all support them.");
+
+  mcq("Blocking message passing is known as _______.",
+    ["asynchronous", "isochronous", "synchronous", "none of the above"],
+    "synchronous",
+    "Synchronous (blocking) send: sender blocks until receiver accepts. When both block: rendezvous.");
+
+  mcq("Which of the following properties is possessed by a communication link in direct communication scheme?",
+    ["link established automatically", "link associated with exactly two processes", "exactly one link per pair", "all of the above"],
+    "all of the above",
+    "Direct communication: link auto-established, exactly two processes per link, exactly one link per pair.");
+
+  mcq("The class of OS that has very little user-interface capability and no end-user utilities is _______ OS.",
+    ["real-time", "time-sharing", "network", "batch-processing"],
+    "real-time",
+    "RTOS is a sealed box; it manages timing-critical tasks with minimal user interaction.");
+
+  mcq("_______ is a very light-weight microkernel.",
+    ["L3", "L4", "L6", "L8"],
+    "L4",
+    "L4 is a second-generation microkernel — dramatically faster than first-generation microkernels like Mach.");
+
+  mcq("The _______ kernel represents the closest hardware abstraction layer of the OS by interfacing the CPU, managing interrupts and interacting with the MMU.",
+    ["exo", "monolithic", "micro", "nano"],
+    "nano",
+    "Nanokernel (picokernel) is extremely minimalist; it interfaces CPU, interrupts, and MMU directly.");
+
+  mcq("The main disadvantages of _______ kernels are the dependencies between system components.",
+    ["exo", "monolithic", "micro", "nano"],
+    "monolithic",
+    "Monolithic: a bug in any component can crash the entire OS; components are tightly coupled.");
+
+  mcq("The loop that the kernel provides for execution whenever no processes are available to run is called the _______ process.",
+    ["passive", "active", "dormant", "idle"],
+    "idle",
+    "Idle process runs when no other process is ready; it keeps the CPU busy (e.g., with HLT instruction).");
+
+  mcq("In the '.........' mode of operation, the individual user was responsible for all machine set up and operation.",
+    ["open-shop", "closed-shop", "all of the above", "none of the above"],
+    "open-shop",
+    "Open-shop: users signed up for time slots and ran everything themselves.");
+
+  mcq("In the area of system efficiency, which of the following services is offered by the OS?",
+    ["Accounting", "Ease of Evolution", "New Services", "All of the above"],
+    "All of the above",
+    "Efficiency services: system access/protection, resource allocation, accounting, ease of evolution, new services, error correction.");
+
+  mcq("A ready queue may be implemented as the following except:",
+    ["FIFO queue", "priority queue", "a tree", "none of the above"],
+    "none of the above",
+    "A ready queue can be implemented as a FIFO queue, priority queue, or tree — all are valid.");
+
+  mcq("Process execution begins with _______ burst.",
+    ["I/O", "CPU", "Wait", "all of the above"],
+    "CPU",
+    "Process execution always begins with a CPU burst, then alternates with I/O bursts.");
+
+  mcq("The number of threads in the pool can be set heuristically based upon the following factors except:",
+    ["the expected number of concurrent client requests", "the number of CPUs in the system", "the amount of physical memory", "none of the above"],
+    "none of the above",
+    "All three factors are valid for sizing a thread pool — none is excluded.");
+
+  mcq("Which of the following operating systems does not support kernel threads?",
+    ["Windows NT", "Solaris 2", "BeOS", "none of the above"],
+    "none of the above",
+    "All three — Windows NT, Solaris 2, and BeOS — support kernel threads.");
+
+  mcq("The user of an Operating system is a(n) _________.",
+    ["person", "expert", "supervisor", "application"],
+    "application",
+    "The OS serves application programs; applications mediate between end users and the hardware.");
+
+  mcq("In _______ capacity buffer, the sender must block until the recipient receives the message.",
+    ["Bounded", "Unbounded", "Zero", "All of the above"],
+    "Zero",
+    "Zero-capacity buffer: no buffering at all; sender blocks until receiver is ready (rendezvous).");
+
+  mcq("OS can be defined by the following except:",
+    ["functions", "goals", "objectives", "none of the above"],
+    "none of the above",
+    "An OS can be defined by its functions, goals, and objectives — none of these are excluded.");
+
+  mcq("Threads can be classified into _______ different types.",
+    ["two", "three", "four", "six"],
+    "two",
+    "Two types: (1) user threads — managed by user-level library, and (2) kernel threads — managed by OS.");
+
+  mcq("How many common types of multithreading implementation are there?",
+    ["two", "three", "four", "six"],
+    "three",
+    "Three threading models: many-to-one, one-to-one, and many-to-many.");
+
+  mcq("Which of the following is not a disadvantage of Deterministic Modelling?",
+    ["It is hard to express a system of complex algorithms and distributions", "It requires too much knowledge to be useful", "It requires exact numbers for input", "It is too specific"],
+    "It is hard to express a system of complex algorithms and distributions",
+    "That is a disadvantage of queuing analysis, not deterministic modelling.");
+
+  mcq("Which of the following scheduling algorithms is a type of priority scheduling algorithm?",
+    ["shortest-job-first", "first-come-first-served", "round-robin", "none of the above"],
+    "shortest-job-first",
+    "SJF is a special case of priority scheduling where the priority is the inverse of the next CPU burst length.");
+
+  mcq("_______ and debuggers are accessed through the OS to assist programmers in creating programs.",
+    ["Creators", "Launchers", "Editors", "Compilers"],
+    "Editors",
+    "Editors and debuggers are system tools accessed through the OS for program development.");
+
+  mcq("The kernel contains the _______ frequently used functions in the OS.",
+    ["most", "least", "seldom", "all of the above"],
+    "most",
+    "The kernel contains the most frequently used OS functions and remains in main memory at all times.");
+
+  mcq("All of these are resources managed by the operating system except:",
+    ["CPU time", "file storage space", "data", "printing paper"],
+    "printing paper",
+    "Physical paper is not a computer resource managed by the OS.");
+
+  mcq("A set of programs called the _______ is provided to assist the programmer in program creation and file management.",
+    ["system software", "operating system", "housekeeper", "utilities"],
+    "utilities",
+    "Utilities assist with program creation, file management, and I/O control.");
+
+  mcq("A _______ queue is generally stored as a linked list.",
+    ["b-tree", "graph", "stack", "linked list"],
+    "linked list",
+    "The ready queue and device queues are stored as linked lists of PCBs.");
+
+  mcq("A _______ is just a passive collection of instructions.",
+    ["process", "task", "program", "job"],
+    "program",
+    "Program: passive entity stored on disk. Process: active entity with a program counter.");
+
+  mcq("The objective of _______ is to maximize CPU utilization.",
+    ["multiprogramming", "multiprocessing", "distributed", "multitasking"],
+    "multiprogramming",
+    "Multiprogramming keeps the CPU busy by switching to another process when one does I/O.");
+
+  mcq("A _______ system is a computer hardware configuration that includes more than one independent processing unit.",
+    ["multiprogramming", "multiprocessing", "distributed", "multitasking"],
+    "multiprocessing",
+    "Multiprocessing: multiple CPUs. Multiprogramming: multiple programs in memory sharing one CPU.");
+
+  mcq("Typically, a task has _______ states.",
+    ["two", "three", "four", "six"],
+    "three",
+    "Three states: Running, Ready, and Blocked.");
+
+  mcq("The function of a message system is to allow processes to communicate without the need to resort to _______ data.",
+    ["same", "separate", "shared", "conflicting"],
+    "shared",
+    "Message passing IPC avoids shared memory; processes communicate via send/receive.");
+
+  mcq("The objective of _______ is to switch the CPU among processes so frequently that users can interact with each program while it is running.",
+    ["real-time", "time-sharing", "network", "batch-processing"],
+    "time-sharing",
+    "Time-sharing gives each user interactive response by rapidly switching the CPU.");
+
+  mcq("The number of processes a system may run simultaneously is _______ to the number of CPUs installed.",
+    ["less than", "greater than", "equal", "inversely proportional"],
+    "equal",
+    "Without hyperthreading: one process per CPU at any instant.");
+
+  mcq("_______ kernels are able to give the user the illusion that the number of processes being run simultaneously is higher than the maximum physically possible.",
+    ["Multi-programming", "Multi-processing", "Multi-tasking", "All of the above"],
+    "Multi-tasking",
+    "Multitasking kernels switch between processes fast enough to create the illusion of parallelism.");
+
+  mcq("When a process creates a new process, there are _______ possibilities in terms of the address space of the new process.",
+    ["two", "three", "four", "five"],
+    "two",
+    "Two address space options: (1) child is a duplicate of parent, or (2) child has a new program loaded.");
+
+  // ─────────────────────────────────────────────
+  // STATE
+  // null = unanswered | true = correct | false = wrong
+  // ─────────────────────────────────────────────
+  const STATE = {
+    idx:       0,
+    status:    new Array(BANK.length).fill(null),
+    picks:     new Array(BANK.length).fill(null),
+    infoOpen:  false,
+    timerSecs: 40,
+    timerId:   null,
+  };
+
+  const card      = document.getElementById("card");
+  const timerEl   = document.getElementById("timer-display");
+  const qNumEl    = document.getElementById("q-num");
+  const qTotalEl  = document.getElementById("q-total");
+  const scoreEl   = document.getElementById("score-val");
+  const masteryEl = document.getElementById("mastery-val");
+
+  // ── Timer ─────────────────────────────────────
+  function stopTimer() {
+    if (STATE.timerId) { clearInterval(STATE.timerId); STATE.timerId = null; }
+  }
+
+  function updateTimerDisplay() {
+    const m = Math.floor(STATE.timerSecs / 60).toString().padStart(2, "0");
+    const s = (STATE.timerSecs % 60).toString().padStart(2, "0");
+    timerEl.textContent = m + ":" + s;
+    if (STATE.timerSecs <= 10) timerEl.classList.add("warn");
+    else                       timerEl.classList.remove("warn");
+  }
+
+  function startTimer() {
+    stopTimer();
+    STATE.timerSecs = 40;
+    updateTimerDisplay();
+    STATE.timerId = setInterval(function () {
+      STATE.timerSecs -= 1;
+      updateTimerDisplay();
+      if (STATE.timerSecs <= 0) {
+        stopTimer();
+        if (STATE.status[STATE.idx] === null) {
+          if (!STATE.picks[STATE.idx]) STATE.picks[STATE.idx] = "(timeout)";
+          STATE.status[STATE.idx] = false;
+          render();
+        }
+      }
+    }, 1000);
+  }
+
+  function lockTimer() {
+    stopTimer();
+    timerEl.classList.remove("warn");
+    timerEl.textContent = "00:00";
+  }
+
+  // ── Score ─────────────────────────────────────
+  function calcScore() {
+    return STATE.status.filter(function (v) { return v === true; }).length;
+  }
+
+  function updateStats() {
+    const score = calcScore();
+    qNumEl.textContent    = STATE.idx + 1;
+    qTotalEl.textContent  = BANK.length;
+    scoreEl.textContent   = score;
+    masteryEl.textContent = Math.round((score / BANK.length) * 100);
+  }
+
+  // ── Normalise ─────────────────────────────────
+  function norm(str) { return String(str).trim().toLowerCase(); }
+
+  // ── Render ────────────────────────────────────
+  function render() {
+    const q      = BANK[STATE.idx];
+    const locked = STATE.status[STATE.idx] !== null;
+    const correct = STATE.status[STATE.idx] === true;
+    const pick   = STATE.picks[STATE.idx];
+
+    let inner = "";
+
+    inner += '<div class="card-head">';
+    inner += "<span>" + (q.kind === "MCQ" ? "Multiple Choice" : "Fill in Blank") + "</span>";
+    inner += "<span>" + (STATE.idx + 1) + " / " + BANK.length + "</span>";
+    inner += "</div>";
+
+    inner += '<div class="q-text">' + (STATE.idx + 1) + ". " + esc(q.text) + "</div>";
+
+    inner += '<div class="options">';
+    if (q.kind === "MCQ") {
+      q.opts.forEach(function (opt) {
+        let cls = "opt";
+        if (locked) {
+          if (norm(opt) === norm(q.answer))   cls += " opt-reveal";
+          else if (norm(opt) === norm(pick))  cls += " opt-wrong";
+        } else if (norm(opt) === norm(pick)) {
+          cls += " opt-selected";
+        }
+        inner += '<button class="' + cls + '" data-opt="' + esc(opt) + '" '
+               + (locked ? "disabled" : "") + ">" + esc(opt) + "</button>";
+      });
+    } else {
+      const val = (pick && pick !== "(timeout)") ? esc(pick) : "";
+      inner += '<input class="fbq-input" id="fbq" type="text" '
+             + 'placeholder="Type keyword here..." '
+             + 'value="' + val + '" '
+             + (locked ? "disabled" : "") + " />";
+    }
+    inner += "</div>";
+
+    if (locked) {
+      const cls   = correct ? "feedback correct" : "feedback wrong";
+      const label = correct ? "Correct" : "Wrong";
+      inner += '<div class="' + cls + '">';
+      inner += "<strong>" + label + "</strong>";
+      inner += "Your answer: " + esc(String(pick)) + "<br>";
+      inner += "Expected: " + esc(q.answer);
+      inner += "</div>";
+    } else {
+      inner += '<div class="feedback">Select or type your answer, then click Check.</div>';
+    }
+
+    inner += '<button class="info-toggle" id="info-btn">More Info</button>';
+    inner += '<div class="info-box' + (STATE.infoOpen ? " visible" : "") + '" id="info-box">'
+           + esc(q.note) + "</div>";
+
+    inner += '<div class="nav">';
+    inner += '<button class="nav-btn" id="prev-btn" '
+           + (STATE.idx === 0 ? "disabled" : "") + ">Back</button>";
+    inner += '<button class="nav-btn primary" id="check-btn">'
+           + (locked ? "Next" : "Check") + "</button>";
+    inner += "</div>";
+
+    card.innerHTML = inner;
+    updateStats();
+
+    if (!locked && q.kind === "FBQ") {
+      const fbqEl = document.getElementById("fbq");
+      if (fbqEl) fbqEl.focus();
+    }
+  }
+
+  // ── Submit ────────────────────────────────────
+  function submitAnswer() {
+    const q = BANK[STATE.idx];
+    let answer;
+    if (q.kind === "MCQ") {
+      answer = STATE.picks[STATE.idx];
+    } else {
+      const fbqEl = document.getElementById("fbq");
+      answer = fbqEl ? fbqEl.value.trim() : "";
+    }
+    if (!answer) { alert("Please provide an answer."); return; }
+    STATE.picks[STATE.idx]  = answer;
+    STATE.status[STATE.idx] = (norm(answer) === norm(q.answer));
+    lockTimer();
+    render();
+  }
+
+  // ── Navigation ────────────────────────────────
+  function goNext() {
+    if (STATE.idx + 1 < BANK.length) {
+      STATE.idx    += 1;
+      STATE.infoOpen = false;
+      if (STATE.status[STATE.idx] !== null) lockTimer();
+      else                                  startTimer();
+      render();
+    } else {
+      showEndScreen();
+    }
+  }
+
+  function goPrev() {
+    if (STATE.idx > 0) {
+      STATE.idx    -= 1;
+      STATE.infoOpen = false;
+      if (STATE.status[STATE.idx] !== null) lockTimer();
+      else                                  startTimer();
+      render();
+    }
+  }
+
+  // ── End screen ────────────────────────────────
+  function showEndScreen() {
+    stopTimer();
+    const score = calcScore();
+    const pct   = Math.round((score / BANK.length) * 100);
+    let grade;
+    if      (pct >= 90) grade = "A+";
+    else if (pct >= 85) grade = "A";
+    else if (pct >= 75) grade = "B";
+    else if (pct >= 60) grade = "C";
+    else if (pct >= 45) grade = "D";
+    else                grade = "F";
+
+    card.innerHTML =
+      '<div class="end-screen">'
+      + "<h2>Quiz Complete</h2>"
+      + '<div class="score-big">' + score + " / " + BANK.length + "</div>"
+      + "<p>Percentage: " + pct + "%</p>"
+      + "<p>Grade estimate: " + grade + "</p>"
+      + '<button class="nav-btn primary" id="restart-btn" style="margin-top:24px;padding:12px 32px;">Restart</button>'
+      + "</div>";
+  }
+
+  // ── Event delegation ─────────────────────────
+  card.addEventListener("click", function (e) {
+    const t = e.target;
+
+    if (t.classList.contains("opt") && !t.disabled) {
+      STATE.picks[STATE.idx] = t.getAttribute("data-opt");
+      render();
+      return;
+    }
+    if (t.id === "check-btn") {
+      if (STATE.status[STATE.idx] !== null) goNext();
+      else                                  submitAnswer();
+      return;
+    }
+    if (t.id === "prev-btn")     { goPrev(); return; }
+    if (t.id === "info-btn") {
+      STATE.infoOpen = !STATE.infoOpen;
+      const box = document.getElementById("info-box");
+      if (box) box.classList.toggle("visible", STATE.infoOpen);
+      return;
+    }
+    if (t.id === "restart-btn") {
+      STATE.idx      = 0;
+      STATE.infoOpen = false;
+      STATE.status.fill(null);
+      STATE.picks.fill(null);
+      updateStats();
+      startTimer();
+      render();
+      return;
+    }
+  });
+
+  card.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.id === "fbq") {
+      if (STATE.status[STATE.idx] === null) submitAnswer();
+      else goNext();
+    }
+  });
+
+  // ── Escape helper ─────────────────────────────
+  function esc(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ── Init ──────────────────────────────────────
+  qTotalEl.textContent = BANK.length;
+  startTimer();
+  render();
+
+}());
+</script>
+</body>
+</html>
